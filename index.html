@@ -1,0 +1,1363 @@
+<!doctype html>
+<html lang="en" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Secure Programming – Code Review Study Lab (EN + AR)</title>
+  <style>
+    :root{
+      --bg:#0b0f16;
+      --card:#111827;
+      --muted:#94a3b8;
+      --text:#e5e7eb;
+      --accent:#22c55e;
+      --accent2:#60a5fa;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --border:rgba(148,163,184,.18);
+      --shadow: 0 18px 40px rgba(0,0,0,.35);
+      --radius:18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, sans-serif;
+    }
+    [data-theme="light"]{
+      --bg:#f7fafc;
+      --card:#ffffff;
+      --muted:#475569;
+      --text:#0b1220;
+      --border:rgba(15,23,42,.12);
+      --shadow: 0 14px 30px rgba(2,6,23,.10);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background: radial-gradient(1200px 700px at 70% -10%, rgba(96,165,250,.25), transparent 60%),
+                  radial-gradient(900px 500px at 0% 0%, rgba(34,197,94,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+    a{color:inherit}
+    .wrap{max-width:1100px;margin:0 auto;padding:18px 14px 80px}
+    header{
+      display:flex; gap:14px; align-items:center; justify-content:space-between;
+      padding:14px 0 8px;
+    }
+    .brand{
+      display:flex; gap:12px; align-items:center;
+    }
+    .logo{
+      width:46px;height:46px;border-radius:14px;
+      background: conic-gradient(from 215deg, var(--accent), var(--accent2), var(--warn), var(--accent));
+      box-shadow: var(--shadow);
+      border:1px solid var(--border);
+    }
+    h1{margin:0;font-size:18px;line-height:1.25}
+    .sub{margin:2px 0 0;color:var(--muted);font-size:13px}
+    .controls{display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:flex-end}
+    .btn{
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.04);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:14px;
+      cursor:pointer;
+      transition:transform .08s ease, background .12s ease, border-color .12s ease;
+      user-select:none;
+    }
+    .btn:hover{transform:translateY(-1px); border-color:rgba(96,165,250,.35)}
+    .btn.primary{background:rgba(34,197,94,.14); border-color:rgba(34,197,94,.32)}
+    .btn.danger{background:rgba(239,68,68,.12); border-color:rgba(239,68,68,.26)}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:9px 12px;border-radius:999px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.03);
+      color:var(--muted);
+      font-size:13px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 320px 1fr;
+      gap:14px;
+      margin-top:12px;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr}
+    }
+    .card{
+      border:1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      background-color:var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:14px 14px 10px;
+      border-bottom:1px solid var(--border);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .card .bd{padding:14px}
+    .kpi{display:flex; gap:10px; flex-wrap:wrap}
+    .kpi .box{
+      flex:1;
+      min-width: 145px;
+      padding:10px 12px;
+      border:1px solid var(--border);
+      border-radius:16px;
+      background:rgba(255,255,255,.03);
+    }
+    .kpi .num{font-size:20px;font-weight:700}
+    .kpi .lab{color:var(--muted);font-size:12px;margin-top:2px}
+    .tabs{
+      display:flex; gap:8px; flex-wrap:wrap; padding:12px 14px 0;
+    }
+    .tab{
+      padding:9px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.03);
+      color:var(--muted);
+      cursor:pointer;
+      font-size:13px;
+    }
+    .tab.active{
+      background:rgba(96,165,250,.13);
+      border-color:rgba(96,165,250,.34);
+      color:var(--text);
+    }
+    .search{
+      display:flex; gap:8px; padding:12px 14px 14px;
+      border-bottom:1px solid var(--border);
+    }
+    input[type="text"], select{
+      width:100%;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.02);
+      color:var(--text);
+      outline:none;
+    }
+    input::placeholder{color:rgba(148,163,184,.85)}
+    .list{max-height: 68vh; overflow:auto}
+    .item{
+      padding:12px 14px;
+      border-bottom:1px solid var(--border);
+      cursor:pointer;
+      transition:background .12s ease;
+    }
+    .item:hover{background:rgba(96,165,250,.06)}
+    .item .t{font-weight:700;font-size:13px}
+    .item .d{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.35}
+    .badge{
+      display:inline-flex; align-items:center;
+      padding:4px 9px;border-radius:999px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.03);
+      font-size:12px; color:var(--muted);
+      margin-inline-start:8px;
+    }
+    .panel{
+      padding:14px;
+    }
+    .panel h2{margin:0 0 8px; font-size:16px}
+    .panel .lead{margin:0 0 14px; color:var(--muted); font-size:13px; line-height:1.55}
+    .split{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+    }
+    @media (max-width: 760px){ .split{grid-template-columns:1fr} }
+    .note{
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:12px;
+      background:rgba(255,255,255,.03);
+    }
+    .note h3{margin:0 0 6px; font-size:13px}
+    .note p{margin:0; color:var(--muted); font-size:13px; line-height:1.6}
+    .quizCard{
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:14px;
+      background:rgba(255,255,255,.03);
+    }
+    .qmeta{display:flex; gap:8px; flex-wrap:wrap; align-items:center; color:var(--muted); font-size:12px}
+    .qtitle{margin:10px 0 6px; font-weight:800; line-height:1.55}
+    .qtitle .en{display:block; direction:ltr; text-align:left; font-weight:800}
+    .qtitle .ar{display:block; direction:rtl; text-align:right; margin-top:6px}
+    .options{display:grid; gap:8px; margin-top:10px}
+    .opt{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:10px 12px;
+      background:rgba(255,255,255,.02);
+      cursor:pointer;
+      transition:transform .06s ease, border-color .12s ease, background .12s ease;
+    }
+    .opt:hover{transform:translateY(-1px); border-color:rgba(34,197,94,.35)}
+    .opt.correct{border-color:rgba(34,197,94,.55); background:rgba(34,197,94,.12)}
+    .opt.wrong{border-color:rgba(239,68,68,.55); background:rgba(239,68,68,.10)}
+    .explain{
+      margin-top:12px;
+      border-top:1px dashed var(--border);
+      padding-top:12px;
+      display:none;
+    }
+    .explain .en{direction:ltr; text-align:left}
+    .explain .ar{margin-top:8px}
+    .code{
+      margin-top:10px;
+      padding:12px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(2,6,23,.45);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre;
+      overflow:auto;
+      direction:ltr;
+      text-align:left;
+    }
+    [data-theme="light"] .code{background: rgba(15,23,42,.06)}
+    .row{display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+    .footer{
+      margin-top:14px;
+      color:var(--muted);
+      font-size:12px;
+      line-height:1.6;
+    }
+    .progress{
+      height:10px; border-radius:999px; background:rgba(148,163,184,.18);
+      overflow:hidden; border:1px solid var(--border);
+    }
+    .bar{height:100%; width:0%; background:linear-gradient(90deg, var(--accent), var(--accent2))}
+    .toast{
+      position:fixed;
+      left:14px; right:14px; bottom:14px;
+      max-width:1100px; margin:0 auto;
+      padding:12px 14px;
+      border-radius:16px;
+      border:1px solid var(--border);
+      background:rgba(2,6,23,.75);
+      backdrop-filter: blur(8px);
+      color:var(--text);
+      display:none;
+      box-shadow: var(--shadow);
+      z-index: 50;
+    }
+    [data-theme="light"] .toast{background:rgba(255,255,255,.85)}
+    .small{font-size:12px;color:var(--muted)}
+    .ltr{direction:ltr; text-align:left}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Secure Programming — Code Review Study Lab</h1>
+          <div class="sub ltr">Cybersecurity Code Evaluation & Review Methodologies (EN + AR)</div>
+        </div>
+      </div>
+      <div class="controls">
+        <span class="pill" id="pillMode">Mode: Study</span>
+        <button class="btn" id="btnTheme" title="Toggle theme">🌗 Theme</button>
+        <button class="btn primary" id="btnStart">▶ Start Quiz</button>
+        <button class="btn" id="btnShuffle">🔀 Shuffle</button>
+        <button class="btn danger" id="btnReset">⟲ Reset</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Left: Navigation -->
+      <div class="card">
+        <div class="hd">
+          <div style="font-weight:800">Contents</div>
+          <span class="badge" id="countBadge">0</span>
+        </div>
+
+        <div class="tabs" id="tabs"></div>
+
+        <div class="search">
+          <input id="qSearch" type="text" placeholder="بحث / Search (e.g., SAST, SQL injection, logging...)" />
+          <select id="difficulty">
+            <option value="all">All</option>
+            <option value="easy">Easy</option>
+            <option value="med">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+
+        <div class="list" id="list"></div>
+      </div>
+
+      <!-- Right: Main -->
+      <div class="card">
+        <div class="hd">
+          <div class="row" style="width:100%">
+            <div>
+              <div style="font-weight:900" id="sectionTitle">Welcome</div>
+              <div class="small" id="sectionMeta">Study notes + interactive quiz (English + Arabic)</div>
+            </div>
+            <div style="min-width:240px; max-width:330px; width:40%">
+              <div class="small" style="margin-bottom:6px">Progress</div>
+              <div class="progress"><div class="bar" id="bar"></div></div>
+              <div class="small" style="margin-top:6px" id="progressText">0 answered</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel"></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div><b>Offline ready:</b> works without internet. Open <span class="ltr"><code>index.html</code></span> in your browser.</div>
+      <div class="ltr">Tip: Use “Start Quiz” to run mixed questions across the lecture. Use “Contents” to focus on one topic.</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+/* ============================
+   Data (EN + AR)
+   ============================ */
+
+const topics = [
+  {
+    id:"why",
+    title_en:"Why Secure Code Review Matters",
+    title_ar:"لماذا مراجعة الكود الآمنة مهمة؟",
+    notes_en:[
+      "Prevents vulnerabilities before deployment.",
+      "Reduces attack surface and security risks.",
+      "Ensures compliance with security standards.",
+      "Improves software reliability and trustworthiness."
+    ],
+    notes_ar:[
+      "تمنع الثغرات قبل نشر النظام.",
+      "تقلل سطح الهجوم والمخاطر الأمنية.",
+      "تضمن الالتزام بمعايير الأمن.",
+      "تحسن الاعتمادية والثقة بالبرنامج."
+    ]
+  },
+  {
+    id:"methods",
+    title_en:"Code Review Methodologies",
+    title_ar:"منهجيات مراجعة الكود",
+    notes_en:[
+      "Manual code review: human inspection of source code.",
+      "Automated review: tools like SonarQube, Checkmarx.",
+      "Hybrid review: combine manual + automated.",
+      "Threat modeling: identify threats before implementation."
+    ],
+    notes_ar:[
+      "مراجعة يدوية: تفقد بشري للكود المصدري.",
+      "مراجعة آلية: باستخدام أدوات مثل SonarQube و Checkmarx.",
+      "هجينة: دمج اليدوي مع الآلي.",
+      "نمذجة التهديدات: تحديد التهديدات قبل التنفيذ."
+    ]
+  },
+  {
+    id:"analysis",
+    title_en:"SAST vs DAST vs IAST",
+    title_ar:"SAST مقابل DAST مقابل IAST",
+    notes_en:[
+      "SAST analyzes code without execution (static).",
+      "DAST tests the application during runtime (dynamic).",
+      "IAST combines both approaches.",
+      "Hybrid approach gives more comprehensive security."
+    ],
+    notes_ar:[
+      "SAST: تحليل ثابت للكود بدون تشغيله.",
+      "DAST: اختبار ديناميكي للتطبيق أثناء التشغيل.",
+      "IAST: يجمع بين التحليل الثابت والديناميكي.",
+      "النهج الهجين يعطي تغطية أمنية أوسع."
+    ]
+  },
+  {
+    id:"weaknesses",
+    title_en:"Reduce Weaknesses vs Increase Controls",
+    title_ar:"تقليل الضعف مقابل زيادة الضوابط",
+    notes_en:[
+      "Security controls cannot deal with broken business logic (e.g., some OWASP categories).",
+      "Reducing software weaknesses toward zero is possible, so fix root causes in code."
+    ],
+    notes_ar:[
+      "الضوابط الأمنية لا تعالج منطق الأعمال المكسور.",
+      "تقليل نقاط الضعف في البرمجية ممكن جداً عبر معالجة السبب الجذري في الكود."
+    ]
+  },
+  {
+    id:"prep",
+    title_en:"Preparation & Factors to Consider",
+    title_ar:"التحضير وعوامل يجب مراعاتها",
+    notes_en:[
+      "Consider risks, purpose & context (payment app vs promo site).",
+      "Lines of code: more code often means more bugs.",
+      "Programming language matters (unmanaged code → buffer overflow; PHP → RCE risk).",
+      "Resources, time, deadlines.",
+      "Prepare: business rules (BR), SRS, sensitive data, user roles, app type, framework (MVC/Spring/etc.), company standards."
+    ],
+    notes_ar:[
+      "ضع في الاعتبار المخاطر والسياق (تطبيق دفع أعلى حساسية من موقع تعريفي).",
+      "كلما زادت أسطر الكود زادت احتمالية الأخطاء.",
+      "لغة البرمجة مهمة (كود غير مُدار يزيد احتمال Buffer Overflow؛ وPHP قد يزيد خطر RCE).",
+      "الموارد والوقت والمواعيد النهائية.",
+      "التحضير: قواعد العمل/المتطلبات (BR/SRS)، البيانات الحساسة، الأدوار والصلاحيات، نوع التطبيق، الإطار (MVC/Spring..)، ومعايير الشركة."
+    ]
+  },
+  {
+    id:"checklist",
+    title_en:"Secure Code Review Checklist",
+    title_ar:"قائمة التحقق لمراجعة الكود الآمنة",
+    notes_en:[
+      "Data validation, Authentication, Session management, Authorization, Cryptography, Error handling, Logging, Security configuration, Network architecture."
+    ],
+    notes_ar:[
+      "التحقق من البيانات، التوثيق، إدارة الجلسات، التفويض، التشفير، معالجة الأخطاء، السجلات، تهيئة الأمن، معمارية الشبكة."
+    ]
+  },
+  {
+    id:"scanners",
+    title_en:"Source Code Scanners (Pros/Cons)",
+    title_ar:"ماسحات الكود (مزايا/عيوب)",
+    notes_en:[
+      "Advantages: reduce manual effort, find instances, source-to-sink analysis, detailed reporting.",
+      "Disadvantages: business logic flaws remain, limited scope, design flaws, false positives."
+    ],
+    notes_ar:[
+      "المزايا: تقليل الجهد اليدوي، إيجاد جميع المواضع، تتبع من المصدر إلى المصب، تقارير تفصيلية.",
+      "العيوب: لا تكشف منطق الأعمال، نطاق محدود، عيوب التصميم، إنذارات كاذبة."
+    ]
+  },
+  {
+    id:"vulns",
+    title_en:"Vulnerability Patterns to Review",
+    title_ar:"أنماط ثغرات يجب مراجعتها",
+    notes_en:[
+      "SQL Injection: untrusted input concatenated into SQL (dynamic query).",
+      "Remote Code Injection: untrusted data reaching eval/include/require.",
+      "Hard-coded password/key: backdoors & hard to remediate; search for patterns pass|pwd.",
+      "Poor logging: System.out/err; loggers should be static final.",
+      "Session management: secure cookie settings (requireSSL/secure/httponly, etc.)."
+    ],
+    notes_ar:[
+      "حقن SQL: دمج مدخلات غير موثوقة داخل استعلام SQL.",
+      "حقن تنفيذ كود: وصول مدخلات غير موثوقة إلى eval/include/require.",
+      "كلمات مرور/مفاتيح ثابتة: قد تكون باب خلفي وصعب علاجها؛ ابحث عن pass|pwd.",
+      "سجلات ضعيفة: استخدام System.out/err؛ السجل يجب أن يكون static final.",
+      "إدارة الجلسات: إعدادات كوكيز آمنة (secure/httponly/requireSSL...)."
+    ]
+  },
+  {
+    id:"conclusion",
+    title_en:"Conclusion",
+    title_ar:"الخلاصة",
+    notes_en:[
+      "Scanners help but have limitations and false positives.",
+      "Reviewers should know the language/framework.",
+      "Justification relies on context + requirements + standards."
+    ],
+    notes_ar:[
+      "الماسحات مفيدة لكن لها قيود وإنذارات كاذبة.",
+      "المراجع يجب أن يفهم اللغة والإطار المستخدم.",
+      "الحكم يعتمد على السياق والمتطلبات والمعايير."
+    ]
+  }
+];
+
+/* ============================
+   Quiz bank (EN + AR)
+   Types: mcq, tf, fill, match, scenario
+   ============================ */
+
+const questions = [
+  // WHY
+  mcq("why","easy","Secure code review helps to prevent vulnerabilities…","مراجعة الكود الآمنة تساعد على منع الثغرات…",
+      ["After deployment فقط بعد النشر","Before deployment قبل النشر","Only during penetration testing فقط أثناء اختبار الاختراق","Only in production فقط في الإنتاج"], 1,
+      "Secure code review prevents vulnerabilities before deployment.",
+      "مراجعة الكود الآمنة تمنع الثغرات قبل النشر."),
+  tf("why","easy","Secure code review reduces attack surface and security risks.","مراجعة الكود الآمنة تقلل سطح الهجوم والمخاطر الأمنية.", true,
+     "This is one of the main benefits.","هذا من أهم فوائدها."),
+  mcq("why","easy","Which is NOT a listed benefit in the lecture?","أي مما يلي ليس فائدة مذكورة في المحاضرة؟",
+      ["Improves trustworthiness تحسن الثقة","Ensures compliance تضمن الالتزام","Eliminates all bugs forever تزيل كل الأخطاء للأبد","Reduces attack surface تقلل سطح الهجوم"], 2,
+      "The lecture lists prevention, reduced attack surface, compliance, reliability/trustworthiness—not guaranteed bug elimination.",
+      "المحاضرة ذكرت المنع وتقليل سطح الهجوم والالتزام وتحسين الاعتمادية/الثقة، وليست ضمان إزالة كل الأخطاء للأبد."),
+
+  // METHODS
+  mcq("methods","easy","Manual code review means…","المراجعة اليدوية تعني…",
+      ["Using SonarQube only استخدام SonarQube فقط","Human inspection of source code تفقد بشري للكود","Runtime testing only اختبار أثناء التشغيل فقط","Threat modeling only نمذجة تهديدات فقط"],1,
+      "Manual review is human inspection of source code.",
+      "المراجعة اليدوية هي تفقد بشري للكود المصدري."),
+  mcq("methods","easy","Automated code review uses tools like…","المراجعة الآلية تستخدم أدوات مثل…",
+      ["Wireshark","SonarQube / Checkmarx","Nmap","Metasploit"],1,
+      "Lecture examples include SonarQube and Checkmarx.",
+      "من أمثلة المحاضرة: SonarQube و Checkmarx."),
+  tf("methods","med","Hybrid review combines manual and automated approaches.","المراجعة الهجينة تجمع اليدوي والآلي.", true,
+     "Hybrid = manual + automated.","الهجين = يدوي + آلي."),
+  mcq("methods","med","Threat modeling is used to…","نمذجة التهديدات تستخدم لـ…",
+      ["Identify threats before implementation تحديد التهديدات قبل التنفيذ","Encrypt databases تشفير قواعد البيانات","Replace QA teams استبدال فريق الجودة","Disable logging تعطيل السجلات"],0,
+      "Threat modeling aims to identify threats early.",
+      "هدف نمذجة التهديدات هو تحديد التهديدات مبكراً."),
+
+  // ANALYSIS
+  mcq("analysis","easy","SAST analyzes code…","SAST يحلل الكود…",
+      ["During runtime أثناء التشغيل","Without execution بدون تشغيل","Only after release بعد الإطلاق","Only with user input فقط مع إدخال المستخدم"],1,
+      "SAST is static analysis without execution.",
+      "SAST تحليل ثابت بدون تشغيل."),
+  mcq("analysis","easy","DAST tests the application…","DAST يختبر التطبيق…",
+      ["Without executing it بدون تشغيل","During runtime أثناء التشغيل","Only at compile time فقط وقت الترجمة","Only by reading source code فقط بقراءة الكود"],1,
+      "DAST is dynamic testing during runtime.",
+      "DAST اختبار ديناميكي أثناء التشغيل."),
+  mcq("analysis","med","IAST is best described as…","أفضل وصف لـ IAST هو…",
+      ["Only static only ثابت فقط","Only dynamic only ديناميكي فقط","Combines static + dynamic يجمع الثابت والديناميكي","A database encryption tool أداة تشفير قواعد بيانات"],2,
+      "IAST combines both approaches.",
+      "IAST يجمع بين الأسلوبين."),
+  tf("analysis","med","A hybrid approach can provide comprehensive security coverage.","النهج الهجين قد يوفر تغطية أمنية شاملة.", true,
+     "Lecture notes: best of both worlds.","المحاضرة: أفضل ما في الطريقتين."),
+
+  // WEAKNESSES vs CONTROLS
+  tf("weaknesses","med","Security controls can always fix broken business logic.","الضوابط الأمنية تستطيع دائماً إصلاح منطق الأعمال المكسور.", false,
+     "Controls cannot deal with broken business logic; fix root causes.",
+     "الضوابط لا تعالج منطق الأعمال المكسور؛ لازم معالجة السبب الجذري."),
+  mcq("weaknesses","med","Better long-term strategy is to…","الاستراتيجية الأفضل على المدى الطويل هي…",
+      ["Only add more controls فقط إضافة ضوابط","Reduce software weaknesses by fixing code تقليل الضعف بإصلاح الكود","Ignore business logic تجاهل منطق الأعمال","Disable scanning تعطيل الفحص"],1,
+      "Lecture emphasizes reducing weaknesses (root cause).",
+      "المحاضرة تؤكد تقليل نقاط الضعف بإصلاح الكود."),
+
+  // PREP / FACTORS
+  mcq("prep","easy","Which app typically needs higher security standards?","أي تطبيق غالباً يحتاج معايير أمن أعلى؟",
+      ["Promotional website موقع تعريفي","Payment web application تطبيق دفع"],1,
+      "Payment apps handle sensitive data and transactions.",
+      "تطبيقات الدفع تتعامل مع بيانات حساسة ومعاملات."),
+  mcq("prep","med","More lines of code usually means…","زيادة أسطر الكود غالباً تعني…",
+      ["Less bugs أخطاء أقل","More bugs أخطاء أكثر","No effect لا تأثير","Only style changes تغييرات شكلية"],1,
+      "More code → more places for defects.",
+      "كلما زاد الكود زادت أماكن احتمال الأخطاء."),
+  mcq("prep","med","Unmanaged code increases chances of…","الكود غير المُدار يزيد احتمال…",
+      ["Buffer overflow تجاوز السعة","SQL encryption تشفير SQL","TLS handshake TLS","UI bugs only أخطاء واجهة فقط"],0,
+      "Lecture: unmanaged code → buffer overflow chances.",
+      "المحاضرة: unmanaged code → احتمال buffer overflow."),
+  mcq("prep","med","During preparation, you should understand…","ضمن التحضير، يجب فهم…",
+      ["Business rules and features قواعد العمل والميزات","Sensitive data البيانات الحساسة","User roles الأدوار والصلاحيات","All of the above جميع ما سبق"],3,
+      "Preparation includes all these items.",
+      "التحضير يشمل كل ما سبق."),
+  tf("prep","hard","Framework knowledge (MVC/Spring/etc.) is irrelevant to secure code review.","معرفة الإطار (MVC/Spring..) غير مهمة لمراجعة الكود الآمنة.", false,
+     "Framework affects patterns, security features, and common issues.",
+     "الإطار يحدد أنماط العمل وميزات الأمان والمشكلات الشائعة."),
+
+  // CHECKLIST
+  match("checklist","med",
+    "Match the checklist item with what it covers.","طابقي عنصر قائمة التحقق مع ما يغطيه.",
+    [
+      {left_en:"Authentication", left_ar:"التوثيق", right_en:"Verify identity (login)", right_ar:"التحقق من هوية المستخدم (تسجيل دخول)"},
+      {left_en:"Authorization", left_ar:"التفويض", right_en:"Check permissions (access control)", right_ar:"التحقق من الصلاحيات (التحكم بالوصول)"},
+      {left_en:"Data Validation", left_ar:"التحقق من البيانات", right_en:"Validate & sanitize inputs", right_ar:"التحقق وتنقية المدخلات"},
+      {left_en:"Session Management", left_ar:"إدارة الجلسات", right_en:"Secure cookies, session lifetime", right_ar:"كوكيز آمنة وعمر الجلسة"}
+    ]),
+  mcq("checklist","easy","Which item is in the lecture checklist?","أي عنصر موجود في قائمة التحقق بالمحاضرة؟",
+      ["Machine Learning","Cryptography التشفير","Social Engineering","Reverse Engineering"],1,
+      "Cryptography is included in the checklist.",
+      "التشفير موجود ضمن القائمة."),
+  mcq("checklist","med","Which is NOT in the 9-item checklist list?","أي مما يلي ليس ضمن قائمة التحقق (9 عناصر)؟",
+      ["Logging","Error Handling","Network Architecture","UI Animation"],3,
+      "UI Animation is not part of the security checklist.",
+      "تحريك الواجهة ليس ضمن قائمة التحقق الأمنية."),
+
+  // SCANNERS PRO/CONS
+  mcq("scanners","easy","A key advantage of source code scanners is…","ميزة مهمة لماسحات الكود هي…",
+      ["They fix business logic flaws automatically تصلح منطق الأعمال تلقائياً","Reduction in manual efforts تقليل الجهد اليدوي","They remove all false positives لا يوجد إنذارات كاذبة","They replace developers entirely تستبدل المطورين"],1,
+      "Scanners reduce manual effort.",
+      "تقلل الجهد اليدوي."),
+  tf("scanners","med","Source code scanners can have false positives.","ماسحات الكود قد تعطي إنذارات كاذبة.", true,
+     "Lecture: false positives are a disadvantage.","المحاضرة: الإنذارات الكاذبة من العيوب."),
+  mcq("scanners","med","Which is a limitation of scanners?","أي مما يلي من قيود الماسحات؟",
+      ["Business logic flaws remain untouched منطق الأعمال لا يُكتشف","Find all instances of vulnerabilities إيجاد كل المواضع","Elaborate reporting تقارير تفصيلية","Source-to-sink analysis تتبع المصدر للمصب"],0,
+      "Business logic flaws remain untouched is listed as a disadvantage.",
+      "منطق الأعمال لا يُكتشف = عيب مذكور."),
+
+  // VULN PATTERNS (SQLi)
+  scenario_mcq("vulns","med",
+    "A developer concatenates user input into a SQL string using '... WHERE id = ' + input. What is the risk?",
+    "مطور يدمج إدخال المستخدم داخل استعلام SQL مثل WHERE id = ' + input. ما الخطر؟",
+    ["XSS","SQL Injection","CSRF","Buffer overflow"],1,
+    codeBlock(`String custQuery =
+"SELECT custName, address1, address2, city, postalCode WHERE custID= '" +
+request.GetParameter("id") + "'"`),
+    "Untrusted input concatenated into SQL can allow SQL injection.",
+    "دمج مدخل غير موثوق داخل SQL يسمح بحقن SQL."
+  ),
+  fill("vulns","easy",
+    "Fill: SQL injection is caused by constructing SQL from ____ input.",
+    "أكملي: حقن SQL سببه بناء SQL من مدخلات ____.",
+    ["untrusted","غير موثوقة"],
+    "Lecture: the cause is SQL command constructed from untrusted input.",
+    "المحاضرة: السبب هو بناء أمر SQL من مدخلات غير موثوقة."
+  ),
+  mcq("vulns","med","CREATE/READ/UPDATE/DELETE correspond to…","Create/Read/Update/Delete تشير إلى…",
+      ["CRUD operations عمليات CRUD","TLS versions","CPU instructions","Network ports"],0,
+      "Common actions to interact with data are CRUD.",
+      "هذه هي عمليات CRUD للتعامل مع البيانات."),
+  tf("vulns","hard","Dynamic fields or tables in SQL queries can also be injected.","الحقول أو الجداول الديناميكية في SQL يمكن أيضاً حقنها.", true,
+     "Lecture mentions dynamic fields/tables can be injected too.",
+     "المحاضرة ذكرت أن الحقول/الجداول الديناميكية يمكن حقنها."),
+
+  // Remote Code Injection
+  mcq("vulns","med","Remote code injection review should search for untrusted data reaching…","مراجعة حقن تنفيذ الكود تبحث عن وصول بيانات غير موثوقة إلى…",
+      ["eval/include/require","printf only","hash() only","CSS selectors"],0,
+      "Lecture: eval, include, require are risky sinks.",
+      "المحاضرة: eval/include/require نقاط خطرة."),
+  tf("vulns","med","Remote code injection can occur in client-side JavaScript and server-side PHP.","حقن تنفيذ الكود قد يحدث في JavaScript (عميل) وPHP (خادم).", true,
+     "Lecture mentions both sides.",
+     "المحاضرة ذكرت الطرفين."),
+
+  // Hard-coded secrets
+  mcq("vulns","easy","Hard-coded passwords/keys are dangerous because…","كلمات المرور/المفاتيح الثابتة خطيرة لأنها…",
+      ["Can’t be easily remedied صعبة العلاج","Improve encryption تحسن التشفير","Increase performance تزيد الأداء","Are always hashed دائماً مشفرة"],0,
+      "Hard-coded secrets compromise security and are hard to remediate.",
+      "الأسرار الثابتة تضعف الأمن وصعب علاجها."),
+  fill("vulns","med","Fill: A common RegEx to search for password patterns is ____ .","أكملي: تعبير نمطي شائع للبحث عن كلمات مرور هو ____.",
+       ["pass|pwd","pass|pwd"],
+       "Lecture suggests RegEx: pass|pwd.",
+       "المحاضرة تقترح RegEx: pass|pwd."),
+  tf("vulns","hard","Hard-coded credentials can create a backdoor.","البيانات الثابتة قد تُنشئ باباً خلفياً.", true,
+     "Lecture: developers may create a backdoor with hard-coded credentials.",
+     "المحاضرة: قد ينشئ المطورون باباً خلفياً ببيانات ثابتة."),
+
+  // Logging
+  mcq("vulns","med","Using System.out.println for debugging is an example of…","استخدام System.out.println للتصحيح مثال على…",
+      ["Poor logging practices سجلات ضعيفة","Strong cryptography تشفير قوي","Authorization check فحص صلاحيات","Input validation تحقق مدخلات"],0,
+      "Lecture: system output stream instead of dedicated logging is poor practice.",
+      "المحاضرة: استخدام مخرجات النظام بدل سجل مخصص ممارسة ضعيفة."),
+  tf("vulns","hard","Log messages may accidentally be returned to end users and expose sensitive info.","رسائل السجل قد تُعرض للمستخدم وتكشف معلومات حساسة.", true,
+     "Lecture states this risk.",
+     "المحاضرة ذكرت هذا الخطر."),
+  mcq("vulns","hard","Logger should be declared…","يجب تعريف الـ Logger كـ…",
+      ["static and final","public and mutable","local variable only","encrypted string"],0,
+      "Lecture: loggers should be declared static and final.",
+      "المحاضرة: يجب أن يكون static و final."),
+
+  // Session management
+  mcq("vulns","med","In session management, secure cookies means setting…","في إدارة الجلسات، كوكيز آمنة تعني ضبط…",
+      ["secure=true","debug=true","cache=true","public=true"],0,
+      "Secure cookie flag helps protect session cookies over HTTPS.",
+      "خيار secure يساعد على حماية كوكيز الجلسة عبر HTTPS."),
+  tf("vulns","med","requireSSL=true is a security-related configuration for forms authentication (.NET).","requireSSL=true إعداد أمني ضمن توثيق Forms في .NET.", true,
+     "Lecture shows requireSSL=true in web.config example.",
+     "المحاضرة تعرض requireSSL=true في مثال web.config."),
+  mcq("vulns","hard","In PHP.ini, a recommended setting is…","في PHP.ini من الإعدادات الموصى بها…",
+      ["session.cookie_httponly=On","session.use_trans_sid=On","session.use_only_cookies=Off","session.cookie_secure=Off"],0,
+      "Lecture includes httpOnly and secure settings ON; trans_sid OFF.",
+      "المحاضرة: httpOnly وsecure On، و trans_sid Off."),
+
+  // Conclusion
+  tf("conclusion","easy","Code scanners absolutely help reviewers but can create false positives.","ماسحات الكود تساعد لكنها قد تُنتج إنذارات كاذبة.", true,
+     "This is directly in the conclusion.",
+     "هذا مذكور في الخلاصة."),
+  mcq("conclusion","med","A secure code reviewer should know…","مراجع الكود الآمن يجب أن يعرف…",
+      ["The specific language and framework اللغة والإطار","Only UI design فقط تصميم الواجهة","Only database admin فقط إدارة قواعد البيانات","Only cloud billing فقط فواتير السحابة"],0,
+      "Lecture: reviewers should know specific language & framework.",
+      "المحاضرة: يجب معرفة اللغة والإطار."),
+  mcq("conclusion","hard","Security justification must rely on…","التبرير الأمني يجب أن يعتمد على…",
+      ["Context + requirements + standards","Guessing التخمين","Only scanner score فقط درجة الفحص","Only code style فقط تنسيق الكود"],0,
+      "Conclusion: context, requirements, standards/guidelines.",
+      "الخلاصة: السياق والمتطلبات والمعايير/الإرشادات.")
+];
+
+/* Add extra questions quickly (flash-style) */
+const extra = [
+  // methods / analysis / checklist quick hits
+  tf("analysis","easy","Static analysis is also known as SAST.","التحليل الثابت يُسمى أيضاً SAST.", true,
+     "Static analysis (SAST) analyzes code without execution.","SAST = تحليل ثابت بدون تشغيل."),
+  tf("analysis","easy","Dynamic analysis is also known as DAST.","التحليل الديناميكي يُسمى أيضاً DAST.", true,
+     "DAST tests during runtime.","DAST أثناء التشغيل."),
+  mcq("prep","hard","Which preparation item helps you understand expected behavior and rules?","أي عنصر في التحضير يساعدك تفهم السلوك المتوقع والقواعد؟",
+      ["BR/SRS","Dark mode","CPU cache","DNS"],0,
+      "Business rules (BR) and Software Requirements Specification (SRS).","قواعد العمل BR ووثيقة المتطلبات SRS."),
+  mcq("checklist","med","Which checklist item relates to protecting secrets at rest/in transit?","أي عنصر يرتبط بحماية الأسرار أثناء التخزين/النقل؟",
+      ["Cryptography","Logging","Network Architecture","Error Handling"],0,
+      "Cryptography is responsible for proper encryption/keys.","التشفير مسؤول عن تشفير صحيح وإدارة مفاتيح."),
+  mcq("scanners","hard","A scanner finding 'all instances of vulnerabilities' is an example of…","اكتشاف جميع مواضع الثغرات مثال على…",
+      ["Advantage","Disadvantage","Irrelevant","Impossible"],0,
+      "Lecture lists it as an advantage.","المحاضرة ذكرته كمزية."),
+  tf("scanners","med","Scanners can help with source-to-sink analysis.","الماسحات قد تساعد بتتبع المصدر للمصب.", true,
+     "Listed as an advantage.","مذكور كمزية."),
+  mcq("vulns","med","Which keyword is most associated with SQL filtering records?","أي كلمة مرتبطة بتصفية السجلات في SQL؟",
+      ["WHERE","PING","ECHO","JOIN ONLY"],0,
+      "Lecture: SELECT/UPDATE/DELETE often filter records using WHERE.",
+      "المحاضرة: التصفية غالباً تتم عبر WHERE."),
+  mcq("vulns","hard","Which is a risky PHP function group for remote code injection (lecture examples)?","أي مجموعة دوال خطرة في PHP لحقن تنفيذ الكود؟",
+      ["include/require","strlen/trim","explode/implode","array_push"],0,
+      "Lecture calls out include/require as sinks.",
+      "المحاضرة ذكرت include/require كنقاط خطرة."),
+  tf("prep","med","Time and deadlines are factors to consider in code review.","الوقت والمواعيد النهائية من عوامل مراجعة الكود.", true,
+     "Lecture lists resources, time & deadlines.",
+     "المحاضرة ذكرت الموارد والوقت والمواعيد."),
+  mcq("weaknesses","hard","Security controls mainly reduce… (best fit)","الضوابط الأمنية غالباً تقلل… (أقرب خيار)",
+      ["Impact after weakness exists","Root causes in code","Need for requirements","Business rules"],0,
+      "Controls reduce impact/mitigate, but do not fix broken business logic.",
+      "الضوابط تخفف الأثر لكنها لا تصلح السبب الجذري أو منطق الأعمال المكسور.")
+];
+questions.push(...extra);
+
+/* ============================
+   Question builders
+   ============================ */
+function mcq(topic,diff,en,ar,options,answerIndex,ex_en,ex_ar){
+  return {type:"mcq",topic,diff,en,ar,options,answerIndex,ex_en,ex_ar};
+}
+function tf(topic,diff,en,ar,answerBool,ex_en,ex_ar){
+  return {type:"tf",topic,diff,en,ar,options:["True","False","صح","خطأ"],answerBool,ex_en,ex_ar};
+}
+function fill(topic,diff,en,ar,answers,ex_en,ex_ar){
+  return {type:"fill",topic,diff,en,ar,answers,ex_en,ex_ar};
+}
+function match(topic,diff,en,ar,pairs){
+  return {type:"match",topic,diff,en,ar,pairs};
+}
+function scenario_mcq(topic,diff,en,ar,options,answerIndex,code,ex_en,ex_ar){
+  return {type:"scenario",topic,diff,en,ar,options,answerIndex,code,ex_en,ex_ar};
+}
+function codeBlock(s){ return s; }
+
+/* ============================
+   State
+   ============================ */
+const state = {
+  tab:"study", // study | quiz | flash
+  topicFilter:"all",
+  diff:"all",
+  search:"",
+  order:[], // indices of questions filtered
+  current:0,
+  answered:0,
+  correct:0,
+  wrong:0,
+  seen:new Set(),
+};
+
+const el = (id)=>document.getElementById(id);
+const toast = el("toast");
+function showToast(msg){
+  toast.textContent = msg;
+  toast.style.display = "block";
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>toast.style.display="none", 1800);
+}
+
+/* ============================
+   Render: Tabs + List
+   ============================ */
+const tabs = [
+  {id:"study", label:"Study Notes | ملخص"},
+  {id:"quiz", label:"Quiz | اختبار"},
+  {id:"flash", label:"Flashcards | بطاقات"}
+];
+
+function renderTabs(){
+  const box = el("tabs");
+  box.innerHTML = "";
+  tabs.forEach(t=>{
+    const b = document.createElement("button");
+    b.className = "tab" + (state.tab===t.id ? " active":"");
+    b.textContent = t.label;
+    b.onclick = ()=>{
+      state.tab = t.id;
+      el("pillMode").textContent = "Mode: " + (t.id==="study"?"Study": t.id==="quiz"?"Quiz":"Flash");
+      renderTabs(); renderList(); renderPanel();
+    };
+    box.appendChild(b);
+  });
+}
+
+function currentTopic(){
+  return topics.find(x=>x.id===state.topicFilter);
+}
+
+function filteredQuestionIndices(){
+  const q = questions;
+  const topic = state.topicFilter;
+  const diff = state.diff;
+  const s = state.search.trim().toLowerCase();
+  let idx = [];
+  for(let i=0;i<q.length;i++){
+    const it = q[i];
+    if(topic!=="all" && it.topic!==topic) continue;
+    if(diff!=="all" && it.diff!==diff) continue;
+    if(s){
+      const hay = (it.en+" "+it.ar+" "+(it.options?it.options.join(" "):"")).toLowerCase();
+      if(!hay.includes(s)) continue;
+    }
+    idx.push(i);
+  }
+  return idx;
+}
+
+function renderList(){
+  const list = el("list");
+  list.innerHTML = "";
+
+  // top: topic selector items
+  const top = document.createElement("div");
+  top.className="item";
+  top.innerHTML = `<div class="t">All Topics <span class="badge">الكل</span></div>
+                   <div class="d">Mixed study/quiz across all lecture topics.</div>`;
+  top.onclick = ()=>{
+    state.topicFilter="all";
+    renderList(); renderPanel();
+  };
+  list.appendChild(top);
+
+  topics.forEach(t=>{
+    const it = document.createElement("div");
+    it.className="item";
+    const count = questions.filter(q=>q.topic===t.id).length;
+    it.innerHTML = `<div class="t">${t.title_en} <span class="badge">${count} Q</span></div>
+                    <div class="d">${t.title_ar}</div>`;
+    it.onclick = ()=>{
+      state.topicFilter=t.id;
+      renderList(); renderPanel();
+    };
+    list.appendChild(it);
+  });
+
+  // badge count for current filters (for quiz/flash)
+  const idx = filteredQuestionIndices();
+  el("countBadge").textContent = state.tab==="study" ? `${topics.length} topics` : `${idx.length} Q`;
+}
+
+/* ============================
+   Render: Panel
+   ============================ */
+
+function renderPanel(){
+  const panel = el("panel");
+  panel.innerHTML = "";
+
+  // KPIs
+  const k = document.createElement("div");
+  k.className="kpi";
+  k.innerHTML = `
+    <div class="box"><div class="num" id="kAnswered">0</div><div class="lab">Answered | تم الحل</div></div>
+    <div class="box"><div class="num" id="kCorrect">0</div><div class="lab">Correct | صحيح</div></div>
+    <div class="box"><div class="num" id="kWrong">0</div><div class="lab">Wrong | خطأ</div></div>
+  `;
+  panel.appendChild(k);
+
+  // Mode sections
+  if(state.tab==="study"){
+    renderStudy(panel);
+  }else if(state.tab==="quiz"){
+    renderQuiz(panel);
+  }else{
+    renderFlash(panel);
+  }
+
+  updateKPIs();
+  updateProgress();
+}
+
+function renderStudy(panel){
+  el("sectionTitle").textContent = "Study Notes";
+  el("sectionMeta").textContent = "English + Arabic (from lecture)";
+
+  const intro = document.createElement("p");
+  intro.className="lead";
+  intro.innerHTML = `اختر topic من اليسار، وخليك تمشي نقطة نقطة. 
+  <span class="ltr">Then start the quiz.</span>`;
+  panel.appendChild(intro);
+
+  const chosen = state.topicFilter==="all" ? topics : [currentTopic()];
+  chosen.forEach(t=>{
+    const box = document.createElement("div");
+    box.className="note";
+    box.style.marginTop="12px";
+    box.innerHTML = `
+      <h3><span class="ltr">${t.title_en}</span> — ${t.title_ar}</h3>
+      <div class="split">
+        <div>
+          ${t.notes_en.map(x=>`<p class="ltr">• ${escapeHtml(x)}</p>`).join("")}
+        </div>
+        <div>
+          ${t.notes_ar.map(x=>`<p>• ${escapeHtml(x)}</p>`).join("")}
+        </div>
+      </div>
+    `;
+    panel.appendChild(box);
+  });
+
+  const tip = document.createElement("div");
+  tip.className="note";
+  tip.style.marginTop="12px";
+  tip.innerHTML = `
+    <h3>How to memorize fast | طريقة حفظ سريعة</h3>
+    <p>1) اقرأ المعلومة بالعربي ثم بالإنجليزي. 2) حاولي تشرحيها بصوتك بجملة واحدة. 3) ادخلي الاختبار المختلط (Start Quiz).</p>
+    <p class="ltr">1) Read AR then EN. 2) Explain it in one sentence. 3) Do mixed quiz.</p>
+  `;
+  panel.appendChild(tip);
+}
+
+function renderQuiz(panel){
+  el("sectionTitle").textContent = "Quiz";
+  el("sectionMeta").textContent = "MCQ + True/False + Fill + Matching + Scenarios";
+
+  // prepare order on first entry or if empty
+  if(state.order.length===0){
+    state.order = filteredQuestionIndices();
+    state.current = 0;
+  }
+
+  if(state.order.length===0){
+    const p = document.createElement("p");
+    p.className="lead";
+    p.textContent = "No questions match your filters. Try different topic/search/difficulty.";
+    panel.appendChild(p);
+    return;
+  }
+
+  const q = questions[state.order[state.current]];
+  panel.appendChild(renderQuestionCard(q, /*mode*/"quiz"));
+
+  const nav = document.createElement("div");
+  nav.className="row";
+  nav.style.marginTop="12px";
+  nav.innerHTML = `
+    <button class="btn" id="prevBtn">◀ Prev</button>
+    <div class="small">Question ${state.current+1} / ${state.order.length}</div>
+    <button class="btn primary" id="nextBtn">Next ▶</button>
+  `;
+  panel.appendChild(nav);
+
+  el("prevBtn").onclick = ()=>{
+    state.current = (state.current-1 + state.order.length)%state.order.length;
+    renderPanel();
+  };
+  el("nextBtn").onclick = ()=>{
+    state.current = (state.current+1)%state.order.length;
+    renderPanel();
+  };
+}
+
+function renderFlash(panel){
+  el("sectionTitle").textContent = "Flashcards";
+  el("sectionMeta").textContent = "Quick memory drill (EN ⇄ AR)";
+
+  if(state.order.length===0){
+    state.order = filteredQuestionIndices();
+    state.current = 0;
+  }
+  if(state.order.length===0){
+    const p = document.createElement("p");
+    p.className="lead";
+    p.textContent = "No flashcards match your filters.";
+    panel.appendChild(p);
+    return;
+  }
+
+  const q = questions[state.order[state.current]];
+  const box = document.createElement("div");
+  box.className="quizCard";
+  box.innerHTML = `
+    <div class="qmeta">
+      <span class="badge">${q.diff.toUpperCase()}</span>
+      <span class="badge">${q.topic}</span>
+      <span class="badge">Flash</span>
+    </div>
+
+    <div class="qtitle">
+      <span class="en">${escapeHtml(q.en)}</span>
+      <span class="ar">${escapeHtml(q.ar)}</span>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="revealBtn">👁 Reveal Answer</button>
+      <button class="btn primary" id="nextFlash">Next ▶</button>
+    </div>
+
+    <div class="explain" id="flashExplain" style="display:none">
+      <div class="note">
+        <h3>Answer | الإجابة</h3>
+        <p class="ltr" id="flashAnsEn"></p>
+        <p id="flashAnsAr"></p>
+        <div class="small" style="margin-top:6px">Tip: try saying it out loud 3 times.</div>
+      </div>
+    </div>
+  `;
+  panel.appendChild(box);
+
+  el("revealBtn").onclick = ()=>{
+    const ex = el("flashExplain");
+    const ans = computeAnswerText(q);
+    el("flashAnsEn").textContent = ans.en;
+    el("flashAnsAr").textContent = ans.ar;
+    ex.style.display = "block";
+    showToast("Answer revealed ✅");
+  };
+
+  el("nextFlash").onclick = ()=>{
+    state.current = (state.current+1)%state.order.length;
+    renderPanel();
+  };
+}
+
+/* ============================
+   Question card renderer
+   ============================ */
+function renderQuestionCard(q, mode){
+  const card = document.createElement("div");
+  card.className = "quizCard";
+
+  const meta = document.createElement("div");
+  meta.className="qmeta";
+  meta.innerHTML = `
+    <span class="badge">${q.diff.toUpperCase()}</span>
+    <span class="badge">${q.topic}</span>
+    <span class="badge">${q.type.toUpperCase()}</span>
+  `;
+  card.appendChild(meta);
+
+  const title = document.createElement("div");
+  title.className="qtitle";
+  title.innerHTML = `<span class="en">${escapeHtml(q.en)}</span><span class="ar">${escapeHtml(q.ar)}</span>`;
+  card.appendChild(title);
+
+  if(q.code){
+    const c = document.createElement("div");
+    c.className="code";
+    c.textContent = q.code;
+    card.appendChild(c);
+  }
+
+  if(q.type==="mcq" || q.type==="scenario"){
+    const opts = document.createElement("div");
+    opts.className="options";
+    q.options.forEach((op, idx)=>{
+      const b = document.createElement("button");
+      b.className="opt";
+      b.textContent = op;
+      b.onclick = ()=>gradeMCQ(q, idx, b, opts, card);
+      opts.appendChild(b);
+    });
+    card.appendChild(opts);
+  }else if(q.type==="tf"){
+    const opts = document.createElement("div");
+    opts.className="options";
+    // Use True/False buttons in EN + AR
+    const btns = [
+      {label:"True | صح", val:true},
+      {label:"False | خطأ", val:false},
+    ];
+    btns.forEach(x=>{
+      const b = document.createElement("button");
+      b.className="opt";
+      b.textContent = x.label;
+      b.onclick = ()=>gradeTF(q, x.val, b, opts, card);
+      opts.appendChild(b);
+    });
+    card.appendChild(opts);
+  }else if(q.type==="fill"){
+    const box = document.createElement("div");
+    box.style.marginTop="10px";
+    box.innerHTML = `
+      <div class="row">
+        <input id="fillInput" type="text" placeholder="Type your answer / اكتبي الإجابة" class="ltr" />
+        <button class="btn primary" id="fillCheck">Check ✓</button>
+      </div>
+      <div class="small" style="margin-top:8px">Accepts English or Arabic (case-insensitive).</div>
+    `;
+    card.appendChild(box);
+    box.querySelector("#fillCheck").onclick = ()=>{
+      const val = box.querySelector("#fillInput").value.trim().toLowerCase();
+      const ok = q.answers.some(a=>a.toLowerCase()===val);
+      gradeGeneric(ok, q, card, "Your answer: " + val, "إجابتك: " + val);
+    };
+  }else if(q.type==="match"){
+    const box = document.createElement("div");
+    box.style.marginTop="10px";
+
+    // Create shuffled right side
+    const rights = q.pairs.map(p=>({en:p.right_en, ar:p.right_ar}));
+    shuffle(rights);
+
+    box.innerHTML = `<div class="small">Match each LEFT item to the correct RIGHT definition. | طابقي اليسار مع التعريف الصحيح.</div>`;
+    const table = document.createElement("div");
+    table.style.display="grid";
+    table.style.gridTemplateColumns="1fr 1fr";
+    table.style.gap="10px";
+    table.style.marginTop="10px";
+
+    const leftCol = document.createElement("div");
+    const rightCol = document.createElement("div");
+
+    const leftSel = [];
+    const rightSel = [];
+
+    q.pairs.forEach((p,i)=>{
+      const row = document.createElement("div");
+      row.className="opt";
+      row.innerHTML = `<div class="ltr"><b>${escapeHtml(p.left_en)}</b></div><div>${escapeHtml(p.left_ar)}</div>`;
+      row.onclick = ()=>{ selectBox(row, leftSel); };
+      leftCol.appendChild(row);
+    });
+
+    rights.forEach((r,i)=>{
+      const row = document.createElement("div");
+      row.className="opt";
+      row.innerHTML = `<div class="ltr">${escapeHtml(r.en)}</div><div>${escapeHtml(r.ar)}</div>`;
+      row.onclick = ()=>{ selectBox(row, rightSel); };
+      rightCol.appendChild(row);
+    });
+
+    table.appendChild(leftCol);
+    table.appendChild(rightCol);
+    box.appendChild(table);
+
+    const action = document.createElement("div");
+    action.className="row";
+    action.style.marginTop="12px";
+    action.innerHTML = `<button class="btn primary" id="matchCheck">Check matches ✓</button>
+                        <div class="small">Select 1 left + 1 right, repeat, then check.</div>`;
+    box.appendChild(action);
+
+    const pairsMade = new Map(); // leftIndex -> rightTextEN
+    leftCol.querySelectorAll(".opt").forEach((lEl, li)=>{
+      lEl.addEventListener("dblclick", ()=>{
+        // allow remove mapping
+        pairsMade.delete(li);
+        showToast("Removed mapping");
+      });
+    });
+
+    // selection logic
+    leftCol.querySelectorAll(".opt").forEach((lEl, li)=>{
+      lEl.addEventListener("click", ()=>{
+        // store selected left index
+        leftCol.dataset.sel = li;
+      });
+    });
+    rightCol.querySelectorAll(".opt").forEach((rEl, ri)=>{
+      rEl.addEventListener("click", ()=>{
+        const li = parseInt(leftCol.dataset.sel ?? "-1",10);
+        if(li>=0){
+          const r = rights[ri];
+          pairsMade.set(li, r.en);
+          showToast(`Mapped: ${q.pairs[li].left_en} → ${r.en}`);
+          leftCol.dataset.sel = "";
+        }
+      });
+    });
+
+    action.querySelector("#matchCheck").onclick = ()=>{
+      let ok = true;
+      for(let i=0;i<q.pairs.length;i++){
+        const chosen = pairsMade.get(i);
+        if(!chosen || chosen !== q.pairs[i].right_en){ ok=false; break; }
+      }
+      gradeGeneric(ok, q, card, "Matching checked.", "تم فحص المطابقة.");
+    };
+
+    card.appendChild(box);
+  }
+
+  // explanation block
+  const ex = document.createElement("div");
+  ex.className="explain";
+  ex.innerHTML = `
+    <div class="note">
+      <h3>Explanation | الشرح</h3>
+      <p class="en ltr">${escapeHtml(q.ex_en || "")}</p>
+      <p class="ar">${escapeHtml(q.ex_ar || "")}</p>
+    </div>
+  `;
+  card.appendChild(ex);
+
+  return card;
+}
+
+function selectBox(elm, pool){
+  pool.forEach(e=>e.style.borderColor="rgba(148,163,184,.18)");
+  elm.style.borderColor="rgba(96,165,250,.55)";
+  pool.length = 0; pool.push(elm);
+}
+
+/* ============================
+   Grading helpers
+   ============================ */
+function gradeMCQ(q, chosenIdx, chosenBtn, container, card){
+  // lock
+  const btns = Array.from(container.querySelectorAll(".opt"));
+  btns.forEach(b=>b.disabled=true);
+
+  const correct = (chosenIdx===q.answerIndex);
+  btns.forEach((b, idx)=>{
+    if(idx===q.answerIndex) b.classList.add("correct");
+    if(idx===chosenIdx && !correct) b.classList.add("wrong");
+  });
+
+  gradeGeneric(correct, q, card,
+    correct ? "Correct ✅" : "Wrong ❌",
+    correct ? "صحيح ✅" : "خطأ ❌"
+  );
+}
+
+function gradeTF(q, chosen, chosenBtn, container, card){
+  const btns = Array.from(container.querySelectorAll(".opt"));
+  btns.forEach(b=>b.disabled=true);
+
+  const correct = (chosen===q.answerBool);
+  if(correct){
+    chosenBtn.classList.add("correct");
+  }else{
+    chosenBtn.classList.add("wrong");
+    // mark correct one
+    btns.forEach(b=>{
+      if(b.textContent.toLowerCase().includes(q.answerBool ? "true" : "false")) b.classList.add("correct");
+    });
+  }
+
+  gradeGeneric(correct, q, card,
+    correct ? "Correct ✅" : "Wrong ❌",
+    correct ? "صحيح ✅" : "خطأ ❌"
+  );
+}
+
+function gradeGeneric(isCorrect, q, card, msgEn, msgAr){
+  // show explanation
+  const ex = card.querySelector(".explain");
+  ex.style.display="block";
+
+  // count only once per question in quiz mode
+  const key = state.order[state.current] ?? questions.indexOf(q);
+  if(!state.seen.has(key)){
+    state.seen.add(key);
+    state.answered += 1;
+    if(isCorrect) state.correct += 1;
+    else state.wrong += 1;
+    showToast((isCorrect? msgEn: msgEn) + " — " + msgAr);
+  }else{
+    showToast("Already counted for this question.");
+  }
+
+  updateKPIs();
+  updateProgress();
+}
+
+function computeAnswerText(q){
+  if(q.type==="mcq" || q.type==="scenario"){
+    return {en: q.options[q.answerIndex], ar: q.options[q.answerIndex]};
+  }
+  if(q.type==="tf"){
+    return {en: q.answerBool ? "True" : "False", ar: q.answerBool ? "صح" : "خطأ"};
+  }
+  if(q.type==="fill"){
+    return {en: q.answers[0], ar: q.answers[1] || q.answers[0]};
+  }
+  if(q.type==="match"){
+    const en = q.pairs.map(p=>`${p.left_en} → ${p.right_en}`).join(" | ");
+    const ar = q.pairs.map(p=>`${p.left_ar} → ${p.right_ar}`).join(" | ");
+    return {en, ar};
+  }
+  return {en:"", ar:""};
+}
+
+/* ============================
+   Progress + KPIs
+   ============================ */
+function updateKPIs(){
+  const a = el("kAnswered"), c=el("kCorrect"), w=el("kWrong");
+  if(a) a.textContent = state.answered;
+  if(c) c.textContent = state.correct;
+  if(w) w.textContent = state.wrong;
+  el("progressText").textContent = `${state.answered} answered • ${state.correct} correct • ${state.wrong} wrong`;
+}
+function updateProgress(){
+  const total = Math.max(1, filteredQuestionIndices().length);
+  const pct = Math.min(100, Math.round((state.answered/total)*100));
+  el("bar").style.width = pct + "%";
+}
+
+/* ============================
+   Utilities
+   ============================ */
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+function escapeHtml(s){
+  return (s ?? "").replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m]));
+}
+
+/* ============================
+   Controls
+   ============================ */
+el("qSearch").addEventListener("input", (e)=>{
+  state.search = e.target.value;
+  // refresh order if in quiz/flash
+  state.order = [];
+  state.seen.clear();
+  state.answered = state.correct = state.wrong = 0;
+  renderList(); renderPanel();
+});
+
+el("difficulty").addEventListener("change", (e)=>{
+  state.diff = e.target.value;
+  state.order = [];
+  state.seen.clear();
+  state.answered = state.correct = state.wrong = 0;
+  renderList(); renderPanel();
+});
+
+el("btnStart").onclick = ()=>{
+  state.tab = "quiz";
+  el("pillMode").textContent = "Mode: Quiz";
+  state.order = filteredQuestionIndices();
+  state.current = 0;
+  state.seen.clear();
+  state.answered = state.correct = state.wrong = 0;
+  renderTabs(); renderList(); renderPanel();
+  showToast("Quiz started ▶");
+};
+
+el("btnShuffle").onclick = ()=>{
+  if(state.order.length===0) state.order = filteredQuestionIndices();
+  shuffle(state.order);
+  state.current = 0;
+  showToast("Shuffled 🔀");
+  renderPanel();
+};
+
+el("btnReset").onclick = ()=>{
+  state.seen.clear();
+  state.answered = state.correct = state.wrong = 0;
+  showToast("Progress reset ⟲");
+  renderPanel();
+};
+
+el("btnTheme").onclick = ()=>{
+  const root = document.documentElement;
+  const cur = root.getAttribute("data-theme") || "dark";
+  root.setAttribute("data-theme", cur==="dark" ? "light" : "dark");
+  showToast("Theme toggled 🌗");
+};
+
+/* Init */
+(function init(){
+  // default theme: dark
+  document.documentElement.setAttribute("data-theme", "dark");
+  renderTabs();
+  renderList();
+  renderPanel();
+})();
+</script>
+</body>
+</html>
